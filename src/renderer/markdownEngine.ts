@@ -7,6 +7,7 @@ import { columnBreakRule } from "./rules/columnBreak";
 import { wikilinkRule } from "./rules/wikilink";
 import { templateLineRule } from "./rules/templateLine";
 import { imageAttributeRule } from "./rules/imageAttributes";
+import { safeInlineHtmlRule } from "./rules/safeInlineHtml";
 
 /**
  * Builds a fresh markdown-it instance configured for Homebrewery-flavored
@@ -40,6 +41,7 @@ export function createBrewMarkdownEngine(): MarkdownIt {
 
 	md.inline.ruler.before("emphasis", "brew_inline_span", inlineSpanRule);
 	md.inline.ruler.before("image", "brew_wikilink", wikilinkRule);
+	md.inline.ruler.before("autolink", "brew_safe_html", safeInlineHtmlRule);
 	md.core.ruler.after("inline", "brew_image_attributes", imageAttributeRule);
 	md.core.ruler.after("brew_image_attributes", "brew_attribution_paragraph", (state) => {
 		for (let index = 1; index < state.tokens.length; index += 1) {
@@ -81,6 +83,23 @@ export function createBrewMarkdownEngine(): MarkdownIt {
 	};
 	md.renderer.rules.brew_vault_image = (tokens, index) =>
 		`<img${md.renderer.renderAttrs(tokens[index])}>`;
+	// With web images turned off, an image linking to a web address shows its
+	// alt text instead, so rendering never contacts that address.
+	const renderImage = md.renderer.rules.image;
+	md.renderer.rules.image = (tokens, index, options, environment, self) => {
+		const token = tokens[index];
+		if (
+			isBrewRenderEnvironment(environment) &&
+			environment.webImages === false &&
+			/^(?:https?:)?\/\//i.test(token.attrGet("src") ?? "")
+		) {
+			const alt = self.renderInlineAsText(token.children ?? [], options, environment);
+			return `<span class="brewvault-web-image-off">${md.utils.escapeHtml(alt || "Web image")}</span>`;
+		}
+		return renderImage
+			? renderImage(tokens, index, options, environment, self)
+			: self.renderToken(tokens, index, options);
+	};
 
 	return md;
 }

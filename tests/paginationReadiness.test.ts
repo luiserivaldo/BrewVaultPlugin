@@ -5,7 +5,7 @@ import {
 	setTimeout as setNodeTimeout,
 } from "node:timers";
 import {
-	dimensionsOverflow,
+	columnLayoutOverflows,
 	settleFontLoading,
 	type TimerHost,
 	waitForImageReadiness,
@@ -17,40 +17,22 @@ const nodeTimerHost: TimerHost = {
 		clearNodeTimeout(handle as ReturnType<typeof setNodeTimeout>),
 };
 
-void test("detects horizontal column overflow on the measured wrapper", () => {
-	assert.equal(
-		dimensionsOverflow({
-			scrollWidth: 1_020,
-			clientWidth: 680,
-			scrollHeight: 940,
-			clientHeight: 940,
-		}),
-		true
-	);
+const COLUMNS = { scrollHeight: 928, clientHeight: 928, columnsRight: 744 };
+
+void test("content starting past the last column overflows", () => {
+	// Two 8cm columns end at x=744; a third column would start near x=1088.
+	assert.equal(columnLayoutOverflows({ ...COLUMNS, fragmentLefts: [72, 412, 1088] }), true);
 });
 
-void test("ignores decorative bleed from a framed block in the right column", () => {
-	// Measured in Chromium: a PHB monster frame in column 2 widens the
-	// wrapper's scroll area from 672px to 678px.
-	assert.equal(
-		dimensionsOverflow({
-			scrollWidth: 678,
-			clientWidth: 672,
-			scrollHeight: 928,
-			clientHeight: 928,
-		}),
-		false
-	);
+void test("content that bleeds sideways from inside a column does not overflow", () => {
+	// A PHB monster frame in column 2 (6px border bleed), or a Homebrewery
+	// cover heading 816px wide with -72px margins: both start inside a column.
+	assert.equal(columnLayoutOverflows({ ...COLUMNS, fragmentLefts: [72, 406, 0] }), false);
 });
 
-void test("still detects vertical overflow of a single pixel or more", () => {
+void test("a full-width block taller than the page overflows by a pixel or more", () => {
 	assert.equal(
-		dimensionsOverflow({
-			scrollWidth: 672,
-			clientWidth: 672,
-			scrollHeight: 930,
-			clientHeight: 928,
-		}),
+		columnLayoutOverflows({ ...COLUMNS, scrollHeight: 930, fragmentLefts: [72] }),
 		true
 	);
 });

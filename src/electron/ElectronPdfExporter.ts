@@ -31,6 +31,16 @@ interface ElectronWebContents {
 	): void;
 }
 
+export interface PrintOptions {
+	/**
+	 * Wait for the web images and fonts an online style uses and report the
+	 * ones that failed. Offline documents have none, so the scan is skipped.
+	 */
+	readonly checkWebResources?: boolean;
+	/** Called with the files that failed; rejecting cancels the export. */
+	readonly confirmUnavailable?: (resources: readonly string[]) => Promise<void>;
+}
+
 interface ObsidianElectronWindow extends Window {
 	electron?: {
 		remote?: ElectronRemote;
@@ -46,7 +56,7 @@ export class ElectronPdfExporter {
 	private readonly activeWindows = new Set<ElectronBrowserWindow>();
 	private disposed = false;
 
-	async renderHtmlToPdf(html: string): Promise<ArrayBuffer> {
+	async renderHtmlToPdf(html: string, options: PrintOptions = {}): Promise<ArrayBuffer> {
 		if (this.disposed) {
 			throw new Error("BrewVault PDF exporter is unavailable after plugin unload.");
 		}
@@ -88,12 +98,21 @@ export class ElectronPdfExporter {
 			);
 			ensureUsable(printWindow);
 
-			await withTimeout(
-				printWindow.webContents.executeJavaScript<boolean>(PRINT_READY_SCRIPT),
+			const unavailable = await withTimeout(
+				printWindow.webContents.executeJavaScript<unknown>(
+					buildPrintReadyScript(options.checkWebResources === true)
+				),
 				PDF_EXPORT_TIMEOUT_MS,
 				"waiting for print resources"
 			);
 			ensureUsable(printWindow);
+			const missing = Array.isArray(unavailable)
+				? unavailable.filter((entry): entry is string => typeof entry === "string")
+				: [];
+			if (missing.length > 0 && options.confirmUnavailable) {
+				await options.confirmUnavailable(missing);
+				ensureUsable(printWindow);
+			}
 
 			const pdfBytes = await withTimeout(
 				printWindow.webContents.printToPDF(ELECTRON_PDF_PRINT_OPTIONS),
@@ -126,24 +145,62 @@ export function buildDocumentWriteScript(html: string): string {
 	return `document.open();document.write(${JSON.stringify(html)});document.close();`;
 }
 
-const PRINT_READY_SCRIPT = `
+/**
+ * Waits until the document, its fonts and its images have loaded, and
+ * resolves to the web resources that failed. With `checkWebResources`, the
+ * CSS images an online style names (page backgrounds, masks, borders) are
+ * loaded too: Chromium does not count them in `document.images`, so without
+ * this a PDF could be printed before a remote page texture arrived.
+ */
+export function buildPrintReadyScript(checkWebResources: boolean): string {
+	return `
 (async () => {
 	if (document.readyState !== "complete") {
 		await new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
 	}
-	if (document.fonts && document.fonts.ready) {
-		await document.fonts.ready;
+	const failed = [];
+	const settle = (image, url) => new Promise((resolve) => {
+		const timer = setTimeout(() => { failed.push(url); resolve(); }, 20000);
+		image.addEventListener("load", () => { clearTimeout(timer); resolve(); }, { once: true });
+		image.addEventListener("error", () => { clearTimeout(timer); failed.push(url); resolve(); }, { once: true });
+	});
+	if (${checkWebResources ? "true" : "false"}) {
+		const urls = new Set();
+		const properties = ["background-image", "mask-image", "-webkit-mask-image", "border-image-source", "list-style-image", "content"];
+		for (const element of document.querySelectorAll("body *")) {
+			for (const pseudo of [null, "::before", "::after"]) {
+				const style = getComputedStyle(element, pseudo);
+				for (const property of properties) {
+					for (const match of style.getPropertyValue(property).matchAll(/url\\("([^"]+)"\\)/g)) {
+						if (/^https?:/i.test(match[1])) urls.add(match[1]);
+					}
+				}
+			}
+		}
+		await Promise.all(Array.from(urls, (url) => {
+			const image = new Image();
+			const done = settle(image, url);
+			image.src = url;
+			return done;
+		}));
 	}
 	await Promise.all(Array.from(document.images).map((image) => {
-		if (image.complete) return Promise.resolve();
-		return new Promise((resolve) => {
-			image.addEventListener("load", resolve, { once: true });
-			image.addEventListener("error", resolve, { once: true });
-		});
+		if (image.complete) {
+			if (image.naturalWidth === 0 && /^https?:/i.test(image.currentSrc || image.src)) failed.push(image.currentSrc || image.src);
+			return Promise.resolve();
+		}
+		return settle(image, image.currentSrc || image.src);
 	}));
-	return true;
+	if (document.fonts && document.fonts.ready) {
+		await document.fonts.ready;
+		for (const font of document.fonts) {
+			if (font.status === "error") failed.push("Font: " + font.family.replace(/^["']|["']$/g, ""));
+		}
+	}
+	return ${checkWebResources ? "Array.from(new Set(failed))" : "[]"};
 })()
 `;
+}
 
 function getElectronRemote(): ElectronRemote {
 	const electronWindow = window as ObsidianElectronWindow;

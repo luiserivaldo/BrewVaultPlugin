@@ -26,9 +26,12 @@ PDF using preconfigured themes, or export as HTML and apply custom CSS styles.
 - Self-contained HTML export that can be opened without Obsidian or BrewVault.
 - Configurable vault-relative export folder; defaults to the root folder at
   `BrewVault-Exports`.
-- Fully local and offline. Desktop requires no external browser, server, or
-  Chromium installation. Mobile can either hand the final print step to an
-  installed browser or write the PDF directly inside Obsidian.
+- Import styles from Homebrewery share links or `.css` files, with the
+  choice of downloading their online images and fonts (works offline) or
+  loading them from the web as Homebrewery does.
+- Runs locally. Desktop requires no external browser, server, or Chromium
+  installation. Mobile can either hand the final print step to an installed
+  browser or write the PDF directly inside Obsidian.
 
 ## Mobile support
 
@@ -82,6 +85,23 @@ BrewVault 0.7.2 supports desktop and mobile Obsidian `1.7.2` or newer.
 3. Run **BrewVault: Export current file as BrewVault PDF**. The PDF is saved to
    `BrewVault-Exports/` in your vault.
 
+## Network use
+
+BrewVault contacts websites only for what you ask it to, and sends no
+telemetry:
+
+- **Import style from Homebrewery** reads the brew from the Homebrewery site
+  you link to (`/api/fetch/<share id>`, and `/api/theme/…` for the theme it
+  builds on).
+- When an imported style names files on the web, BrewVault lists them and
+  asks first. **Download now** fetches them once; **Load from the web**
+  loads them whenever pages render, from the preview and PDF export.
+- **Web images in notes** (on by default) shows images a note links to on
+  the web, such as `![](https://i.imgur.com/…)`. Turn it off to render
+  without contacting any website.
+
+Everything else, including rendering and PDF export, runs on your device.
+
 ## Documentation
 
 | Guide | Covers |
@@ -93,6 +113,35 @@ BrewVault 0.7.2 supports desktop and mobile Obsidian `1.7.2` or newer.
 | [Table of contents](https://github.com/luiserivaldo/BrewVaultPlugin/blob/main/docs/guide/table-of-contents.md) | Generating a contents list with page numbers from a note's headings. |
 | [Settings](https://github.com/luiserivaldo/BrewVaultPlugin/blob/main/docs/guide/settings.md) | Plugin settings and custom CSS themes. |
 | [Mobile support](https://github.com/luiserivaldo/BrewVaultPlugin/blob/main/docs/guide/mobile.md) | Mobile preview and the two mobile PDF methods: browser handoff and direct PDF. |
+
+## Your responsibility for content
+
+BrewVault is a formatting tool. It does not host, sell, license, or check
+the rights to anything you use with it. Whatever you import, download,
+render, or export is your choice and your responsibility:
+
+- **Your own material and the material you bring in.** Notes, images, fonts,
+  stylesheets, and Homebrewery brews and themes belong to their authors and
+  remain under their licenses and terms. Make sure you have permission to use
+  them before importing them, and follow the terms of the sites they come
+  from, such as Homebrewery and image or font hosts.
+- **Downloading.** **Download now** and **Load from the web** fetch files
+  from the addresses a style names, at your request. BrewVault lists those
+  addresses first so you can decide; downloading a file does not give you any
+  right to use or share it.
+- **Sharing exports.** Exported PDFs and HTML files embed the images, fonts,
+  and text they use. Check that you may distribute that material before
+  sharing or selling an export. Game content published by Wizards of the Coast
+  is subject to its own licenses and policies, such as the System Reference
+  Document's Creative Commons license and the Fan Content Policy.
+
+To the extent permitted by law, BrewVault's authors and contributors are not
+responsible or liable for any copyright, trademark, or other infringement, or
+for any other claim, arising from content that users import, download,
+render, export, or share with BrewVault. This adds to the warranty disclaimer
+and limitation of liability in the [MIT License](./LICENSE). It is not legal
+advice; if you are unsure whether you may use some material, ask its owner or
+a qualified adviser.
 
 ## Accreditation and licensing
 

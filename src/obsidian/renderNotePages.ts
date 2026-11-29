@@ -13,6 +13,8 @@ export interface NotePagesRequest {
 	/** Unsaved text to render instead of the saved note, such as a candidate edit. */
 	readonly source?: string;
 	readonly paginate: (pages: BrewPage[]) => Promise<BrewPage[]>;
+	/** Show Markdown images that link to web addresses (default true). */
+	readonly webImages?: boolean;
 }
 
 export interface RenderedNotePages {
@@ -45,6 +47,7 @@ export async function renderNotePages(app: App, request: NotePagesRequest): Prom
 			renderBrewMarkdown(source, {
 				imageEmbeds: images.imageEmbeds,
 				headingSource: file.path,
+				webImages: request.webImages,
 			})
 		);
 		return { pages, dependencyPaths, book: null };
@@ -53,13 +56,13 @@ export async function renderNotePages(app: App, request: NotePagesRequest): Prom
 	const book = planBookNote(app, file, source);
 	const renderSegment = async (segment: BookSegment): Promise<string> => {
 		if (segment.kind === "text") {
-			return renderWithImages(app, segment.markdown, file, dependencyPaths, true);
+			return renderWithImages(app, segment.markdown, file, dependencyPaths, request.webImages, true);
 		}
 		const member = app.vault.getAbstractFileByPath(segment.note.path);
 		if (!(member instanceof TFile)) return "";
 		dependencyPaths.add(member.path);
 		const memberSource = stripObsidianComments(await app.vault.cachedRead(member));
-		return renderWithImages(app, memberSource, member, dependencyPaths);
+		return renderWithImages(app, memberSource, member, dependencyPaths, request.webImages);
 	};
 
 	const pages = await compileBook(book.plan, { renderSegment, paginate: request.paginate });
@@ -104,6 +107,7 @@ async function renderWithImages(
 	markdown: string,
 	sourceFile: TFile,
 	dependencyPaths: Set<string>,
+	webImages: boolean | undefined,
 	isBookText = false
 ): Promise<string> {
 	const source = isBookText ? `\n${markdown}` : markdown;
@@ -112,5 +116,6 @@ async function renderWithImages(
 	return renderBrewDocumentHtml(source, {
 		imageEmbeds: images.imageEmbeds,
 		headingSource: sourceFile.path,
+		webImages,
 	});
 }

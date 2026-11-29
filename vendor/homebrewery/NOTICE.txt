@@ -15,3 +15,10 @@ under the GUST Font License, an instance of the LaTeX Project Public License.
 The 5e theme is an unofficial presentation style. Wizards of the Coast owns
 the Dungeons & Dragons names, marks, and associated trade dress. BrewVault is
 not affiliated with or endorsed by NaturalCrit or Wizards of the Coast.
+
+Theme sources (V3/*/style.less, assets/assets.less, fonts/*/fonts.less) and the
+cover, logo, horizontal-rule, script-border and watercolor assets were
+refreshed from naturalcrit/homebrewery commit
+c32dadfbc53f0dcdf23d2a6f53a3ee8300aa07ee (themes/ directory) on 2026-11-29.
+The image-mask assets (themes/assets/waterColorMasks, about 8.4 MB) are not
+vendored.

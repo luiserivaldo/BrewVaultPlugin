@@ -106,13 +106,13 @@ void test("unsafe or unrelated image attributes remain visible text", () => {
 		["IMG_imp.png", { src: "data:image/png;base64,aW1w" }],
 	]);
 	const html = renderBrewMarkdown(
-		"![[IMG_imp.png]]{position:absolute;onclick:alert(1)}",
+		"![[IMG_imp.png]]{position:absolute;background:url(paper.png)}",
 		{ imageEmbeds }
 	)
 		.map((page) => page.html)
 		.join("\n");
 
-	assert.match(html, /\{position:absolute;onclick:alert\(1\)\}/);
+	assert.match(html, /\{position:absolute;background:url\(paper.png\)\}/);
 	assert.doesNotMatch(html, /style=/);
 });
 

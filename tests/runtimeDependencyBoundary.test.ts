@@ -22,6 +22,16 @@ void test("Electron package imports stay out of the runtime graph", async () => 
 	}
 });
 
+void test("network access stays in the remote fetcher adapter", async () => {
+	const NETWORK = /\brequestUrl\b|\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/;
+	for (const file of await collectTypeScriptFiles(SOURCE_ROOT)) {
+		const path = relative(SOURCE_ROOT, file).split("\\").join("/");
+		if (path === "obsidian/remoteFetcher.ts") continue;
+		const source = await readFile(file, "utf8");
+		assert.doesNotMatch(source, NETWORK, path);
+	}
+});
+
 void test("shared startup has no static desktop or Electron adapter import", async () => {
 	const mainSource = await readFile(join(SOURCE_ROOT, "main.ts"), "utf8");
 	assert.doesNotMatch(mainSource, DESKTOP_BOUNDARY_IMPORT);
