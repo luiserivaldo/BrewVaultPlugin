@@ -1,0 +1,98 @@
+/* Import style, Importing… and choice windows (src/ui/StyleImportModals.ts). */
+.brewvault-import-style h3 {
+	margin-top: 1em;
+	margin-bottom: 0.25em;
+}
+
+.brewvault-import-style-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+}
+
+.brewvault-import-style-row input[type="text"] {
+	flex: 1 1 16rem;
+	min-width: 0;
+}
+
+.brewvault-hidden-file-input {
+	display: none;
+}
+
+.brewvault-importing progress {
+	width: 100%;
+}
+
+.brewvault-importing-detail {
+	min-height: 1.5em;
+	overflow-wrap: anywhere;
+}
+
+.brewvault-choice-items {
+	max-height: 12rem;
+	overflow-y: auto;
+	font-size: var(--font-ui-smaller);
+	overflow-wrap: anywhere;
+}
+
+.brewvault-choice .modal-button-container {
+	flex-wrap: wrap;
+}
+
+/* A note's web image while "Web images in notes" is off. */
+.brewPage .brewvault-web-image-off {
+	display: inline-block;
+	padding: 0.25em 0.5em;
+	border: 1px dashed currentcolor;
+	opacity: 0.6;
+	font-size: 0.8em;
+}
+
+/* Custom styles window (src/ui/ManageStylesModal.ts). */
+.brewvault-manage-styles-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	margin-bottom: 0.5rem;
+}
+
+.brewvault-manage-styles-toolbar input[type="search"] {
+	flex: 1 1 12rem;
+	min-width: 0;
+}
+
+.brewvault-manage-styles-list {
+	margin-top: 0.75em;
+	border-top: 1px solid var(--background-modifier-border);
+	max-height: 60vh;
+	overflow-y: auto;
+}
+
+.brewvault-manage-styles-empty {
+	color: var(--text-muted);
+}
+
+.brewvault-custom-style-count {
+	margin-top: 0.25em;
+	color: var(--text-normal);
+}
+
+.modal .brewvault-manage-styles-list > .setting-item {
+	align-items: center;
+}
+
+
+
+.brewvault-online-style-icon {
+	display: inline-flex;
+	margin-left: 0.4em;
+	vertical-align: middle;
+	color: var(--text-warning);
+}
+
+.brewvault-online-style-icon svg {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}

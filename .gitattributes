@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Vendored upstream sources stay byte-for-byte; do not flag their whitespace.
+vendor/** -whitespace

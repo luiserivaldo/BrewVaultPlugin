@@ -2,29 +2,36 @@ import { stripYamlFrontmatter } from "./frontmatter";
 
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})/;
 
+/** Comment openers and their closers: Obsidian `%%` and HTML `<!-- -->`. */
+const COMMENT_DELIMITERS: ReadonlyArray<readonly [string, string]> = [
+	["%%", "%%"],
+	["<!--", "-->"],
+];
+
 /**
- * Removes Obsidian comments (`%%hidden%%`, inline or spanning lines) from
- * note source, as Obsidian hides them in Reading view.
+ * Removes Obsidian comments (`%%hidden%%`) and HTML comments (`<!-- hidden -->`,
+ * which Homebrewery documents use for instructions), inline or spanning lines,
+ * from note source, as Obsidian and Homebrewery hide them.
  *
- * `%%` inside fenced code blocks and inline code spans is literal text. An
- * unclosed `%%` hides the rest of the note, matching Obsidian. Lines left
+ * Delimiters inside fenced code blocks and inline code spans are literal
+ * text. An unclosed comment hides the rest of the note, matching Obsidian. Lines left
  * blank only because a comment was removed are dropped, so a comment line
  * between two paragraph lines does not split the paragraph. Leading YAML
  * frontmatter is left untouched.
  */
 export function stripObsidianComments(source: string): string {
-	if (!source.includes("%%")) return source;
+	if (!COMMENT_DELIMITERS.some(([open]) => source.includes(open))) return source;
 	const bodyStart = source.length - stripYamlFrontmatter(source).length;
 	const lines = source.slice(bodyStart).split("\n");
 
 	const output: string[] = [];
-	let inComment = false;
+	let commentClose: string | null = null;
 	let fence: string | null = null;
 
 	for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
 		const line = lines[lineIndex];
 
-		if (!inComment) {
+		if (commentClose === null) {
 			const fenceMatch = line.match(FENCE_OPEN);
 			if (fence) {
 				if (fenceMatch && fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) {
@@ -40,17 +47,18 @@ export function stripObsidianComments(source: string): string {
 			}
 		}
 
-		const touched = inComment || line.includes("%%");
+		const touched =
+			commentClose !== null || COMMENT_DELIMITERS.some(([open]) => line.includes(open));
 		let kept = "";
 		let index = 0;
 		while (index < line.length) {
-			if (inComment) {
-				const close = line.indexOf("%%", index);
+			if (commentClose !== null) {
+				const close = line.indexOf(commentClose, index);
 				if (close === -1) {
 					index = line.length;
 				} else {
-					inComment = false;
-					index = close + 2;
+					index = close + commentClose.length;
+					commentClose = null;
 				}
 				continue;
 			}
@@ -69,9 +77,10 @@ export function stripObsidianComments(source: string): string {
 				index = runEnd;
 				continue;
 			}
-			if (char === "%" && line[index + 1] === "%") {
-				inComment = true;
-				index += 2;
+			const opened = COMMENT_DELIMITERS.find(([open]) => line.startsWith(open, index));
+			if (opened) {
+				commentClose = opened[1];
+				index += opened[0].length;
 				continue;
 			}
 			kept += char;

@@ -378,3 +378,9 @@
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
 }
+
+/* Pagination briefly hides absolutely positioned elements while it measures
+   how much in-flow content a page holds (see measureInFlow). */
+.brewvault-measure-out-of-flow {
+	display: none !important;
+}

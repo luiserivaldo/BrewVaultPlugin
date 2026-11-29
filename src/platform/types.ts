@@ -11,6 +11,21 @@ export interface ExportRequest {
 	readonly mobilePdfMethod?: MobilePdfMethod;
 	/** Called as pages finish when a backend renders them one at a time. */
 	readonly onProgress?: (renderedPages: number, totalPages: number) => void;
+	/** The document's style loads images and fonts from the web. */
+	readonly loadsFromWeb?: boolean;
+	/**
+	 * Asked when some of those web files could not be loaded; resolving to
+	 * false cancels the export with an ExportCancelledError.
+	 */
+	readonly confirmUnavailableResources?: (resources: readonly string[]) => Promise<boolean>;
+}
+
+/** The user cancelled an export, for example after files failed to load. */
+export class ExportCancelledError extends Error {
+	constructor() {
+		super("Export cancelled.");
+		this.name = "ExportCancelledError";
+	}
 }
 
 export type ExportResult =

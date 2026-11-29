@@ -3,7 +3,7 @@ import { EXPORT_OPTION_KEYS, pageDimensions } from "../exportOptions/options";
 import type { ResolvedExportOptions } from "../exportOptions/resolve";
 import { describeSource, themeDisplayName } from "../exportOptions/describe";
 import { PAGE_FOOTER_CLASS, pageFooterText, pageNumberText } from "../export/pageFurniture";
-import { paginateBrewPages } from "../renderer/paginateDom";
+import { pageOverflows, paginateBrewPages } from "../renderer/paginateDom";
 import type BrewVaultPlugin from "../main";
 import { ALL_THEME_CLASS_NAMES, getThemeClassNames } from "../themes/registry";
 import { appendRenderedHtml } from "../renderer/renderedHtml";
@@ -350,9 +350,7 @@ export class HomebreweryView extends ItemView {
 				pageEl.removeClass("brewPageOverflow");
 				pageEl.querySelector(".brewPageOverflowBadge")?.remove();
 
-				const isOverflowing =
-					pageEl.scrollHeight > pageEl.clientHeight + 1 ||
-					pageEl.scrollWidth > pageEl.clientWidth + 1;
+				const isOverflowing = pageOverflows(pageEl);
 				if (isOverflowing) {
 					pageEl.addClass("brewPageOverflow");
 					const badge = pageEl.createDiv({ cls: "brewPageOverflowBadge" });

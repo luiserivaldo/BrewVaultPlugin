@@ -11,6 +11,17 @@ import {
 import { HEADING_SOURCE_ATTRIBUTE } from "../renderer/markdownEngine";
 
 /**
+ * The export's Content-Security-Policy. Documents load nothing from outside
+ * the file, except for a style the user chose to keep online: its images and
+ * fonts may then come from http(s) addresses. Scripts, connections, frames
+ * and forms stay blocked either way.
+ */
+export function contentSecurityPolicy(scriptHash: string, allowWebResources: boolean): string {
+	const web = allowWebResources ? " https: http:" : "";
+	return `default-src 'none'; script-src '${scriptHash}'; style-src 'unsafe-inline'; img-src data: blob:${web}; font-src data:${web}; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'`;
+}
+
+/**
  * Wraps already-rendered pages into a complete, self-contained HTML
  * document: the plugin's theme CSS is inlined (no external <link>), so the
  * file opens correctly no matter where it's later moved. This is the
@@ -25,7 +36,8 @@ export function buildStandaloneHtml(
 	title: string,
 	pageWidthPx: number,
 	pageHeightPx: number,
-	furniture: PageFurniture = DEFAULT_PAGE_FURNITURE
+	furniture: PageFurniture = DEFAULT_PAGE_FURNITURE,
+	allowWebResources = false
 ): string {
 	const themeClassNames = getThemeClassNames(theme).join(" ");
 	const footer = pageFooterText(furniture);
@@ -48,7 +60,7 @@ export function buildStandaloneHtml(
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '${PRINT_CONTROL_SCRIPT_SHA256}'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(PRINT_CONTROL_SCRIPT_SHA256, allowWebResources)}" />
 <title>${escapeHtml(title)}</title>
 <style>
 :root {

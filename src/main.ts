@@ -28,14 +28,15 @@ import { homebreweryBlockFoldService } from "./editor/homebreweryBlockFolding";
 import { detectPlatform } from "./platform/detectPlatform";
 import { createBackendProvider } from "./platform/createBackendProvider";
 import type { ExportBackendProvider } from "./platform/ExportBackendProvider";
+import { ExportCancelledError } from "./platform/types";
 import { MobilePdfHandoffModal } from "./ui/MobilePdfHandoffModal";
 import { renderNotePages, type RenderedNotePages } from "./obsidian/renderNotePages";
 import type { BrewPage } from "./renderer/types";
-import {
-	createCustomStyleSubmission,
-	findCustomStyle,
-	type CustomStyleDefinition,
-} from "./themes/customStyles";
+import { findCustomStyle, type CustomStyleSubmission } from "./themes/customStyles";
+import { askChoice, ImportStyleModal } from "./ui/StyleImportModals";
+import { runStyleImport, type StyleImportHost } from "./ui/styleImportFlow";
+import type { ManageStylesHost } from "./ui/ManageStylesModal";
+import { setCustomThemeBaseLookup } from "./themes/registry";
 import { registerInsertSnippetCommands, syncEditionBlockCommands } from "./commands/insertSnippet";
 import { openBookContents, registerBookCommands } from "./commands/bookCommands";
 import { registerTocCommands } from "./commands/tocCommands";
@@ -67,6 +68,8 @@ interface RenderedExportDocument {
 	readonly basename: string;
 	readonly pageWidthPx: number;
 	readonly pageHeightPx: number;
+	/** The theme is an online style: its images and fonts load from the web. */
+	readonly loadsFromWeb: boolean;
 }
 
 /** Persistent notice shown only while a backend renders pages one by one. */
@@ -109,6 +112,11 @@ export default class BrewVaultPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
+		this.register(
+			setCustomThemeBaseLookup(
+				(theme) => findCustomStyle(theme, this.settings.customStyles)?.baseTheme ?? null
+			)
+		);
 		this.installCustomStyleSheet();
 		const platform = detectPlatform(Platform);
 		this.exportBackendProvider = createBackendProvider(platform, {
@@ -123,6 +131,12 @@ export default class BrewVaultPlugin extends Plugin {
 
 		this.addRibbonIcon("scroll", "Open preview", () => {
 			void this.activateView();
+		});
+
+		this.addCommand({
+			id: "import-style",
+			name: "Import style…",
+			callback: () => this.openImportStyle(),
 		});
 
 		this.addCommand({
@@ -280,7 +294,7 @@ export default class BrewVaultPlugin extends Plugin {
 		try {
 			const backend = await this.getExportBackendProvider().getBackend();
 			const rendered = await this.renderExportDocument(file, { theme: themeOverride });
-			const { html, basename, pageWidthPx, pageHeightPx } = rendered;
+			const { html, basename, pageWidthPx, pageHeightPx, loadsFromWeb } = rendered;
 			const exportFolder = await this.ensureExportFolder(rendered.options.exportSubfolder);
 
 			const progress = new ExportProgressNotice();
@@ -293,6 +307,9 @@ export default class BrewVaultPlugin extends Plugin {
 					pageHeightPx,
 					mobilePdfMethod,
 					onProgress: (rendered, total) => progress.update(rendered, total),
+					loadsFromWeb,
+					confirmUnavailableResources: (resources) =>
+						this.confirmUnavailableResources(resources, progress),
 				});
 			} finally {
 				progress.hide();
@@ -315,6 +332,10 @@ export default class BrewVaultPlugin extends Plugin {
 
 			new Notice(`Exported to ${outPath}`);
 		} catch (err) {
+			if (err instanceof ExportCancelledError) {
+				new Notice("PDF export cancelled.");
+				return;
+			}
 			console.error("BrewVault PDF export failed", err);
 			new Notice(`BrewVault PDF export failed: ${describeExportError(err)}`);
 		}
@@ -438,6 +459,7 @@ export default class BrewVaultPlugin extends Plugin {
 			);
 		}
 
+		const loadsFromWeb = this.themeLoadsFromWeb(options.theme) || this.settings.webImagesInNotes;
 		const html = buildStandaloneHtml(
 			rendered.pages,
 			options.theme,
@@ -445,10 +467,11 @@ export default class BrewVaultPlugin extends Plugin {
 			options.fileName,
 			pageWidthPx,
 			pageHeightPx,
-			options
+			options,
+			loadsFromWeb
 		);
 		const basename = toExportBasename(options.fileName, file.basename);
-		return { html, options, basename, pageWidthPx, pageHeightPx };
+		return { html, options, basename, pageWidthPx, pageHeightPx, loadsFromWeb };
 	}
 
 	/**
@@ -465,6 +488,7 @@ export default class BrewVaultPlugin extends Plugin {
 			file,
 			source,
 			paginate,
+			webImages: this.settings.webImagesInNotes,
 		});
 	}
 
@@ -541,19 +565,93 @@ export default class BrewVaultPlugin extends Plugin {
 		this.syncCustomStyleSheet(this.settings.theme);
 	}
 
-	async submitCustomStyle(css: string): Promise<CustomStyleDefinition> {
+	/** Opens the "Import style" window; `onImported` runs after a style is stored. */
+	openImportStyle(onImported?: () => void, initialReference = ""): void {
+		new ImportStyleModal(
+			this.app,
+			(source) => {
+				void runStyleImport(this.styleImportHost(), source).then((style) => {
+					if (style) onImported?.();
+				});
+			},
+			initialReference
+		).open();
+	}
+
+	/** Reads a style again from where it was imported, keeping its choices. */
+	async updateCustomStyle(theme: BrewTheme): Promise<boolean> {
+		const style = findCustomStyle(theme, this.settings.customStyles);
+		if (!style?.source) return false;
+		return (await runStyleImport(this.styleImportHost(), style.source, style)) !== null;
+	}
+
+	/** Callbacks for the Manage styles window. */
+	manageStylesHost(): ManageStylesHost {
+		return {
+			styles: () => this.settings.customStyles,
+			selectedTheme: () => this.settings.theme,
+			openImport: (onImported) => this.openImportStyle(onImported),
+			update: (id) => this.updateCustomStyle(id),
+			remove: (id) => this.removeCustomStyle(id),
+		};
+	}
+
+	private styleImportHost(): StyleImportHost {
+		return {
+			app: this.app,
+			existingStyles: () => this.settings.customStyles,
+			nextStyleNumber: () => this.settings.nextCustomStyleNumber,
+			saveImportedStyle: (submission) => this.saveImportedStyle(submission),
+			reopenImport: (reference) => this.openImportStyle(undefined, reference),
+		};
+	}
+
+	private async saveImportedStyle(submission: CustomStyleSubmission): Promise<void> {
 		if (!this.customStyleSheet) {
 			throw new Error("This Obsidian runtime does not support custom stylesheets.");
 		}
-		const submission = createCustomStyleSubmission(
-			css,
-			this.settings.customStyles,
-			this.settings.nextCustomStyleNumber
-		);
-		this.settings.customStyles = [...this.settings.customStyles, submission.style];
+		const { style } = submission;
+		const index = this.settings.customStyles.findIndex((existing) => existing.id === style.id);
+		this.settings.customStyles =
+			index === -1
+				? [...this.settings.customStyles, style]
+				: this.settings.customStyles.map((existing) => (existing.id === style.id ? style : existing));
 		this.settings.nextCustomStyleNumber = submission.nextCustomStyleNumber;
 		await this.saveSettings();
-		return submission.style;
+		this.refreshAllViews();
+	}
+
+	/**
+	 * Asks whether to export although some of an online style's files could
+	 * not be loaded (usually because the computer is offline).
+	 */
+	private async confirmUnavailableResources(
+		resources: readonly string[],
+		progress: ExportProgressNotice
+	): Promise<boolean> {
+		progress.hide();
+		const single = resources.length === 1;
+		const choice = await askChoice(this.app, {
+			title: single ? "A web file could not be loaded" : "Some web files could not be loaded",
+			message: [
+				single
+					? "This document loads the file below from the web, through its style or its images, and it did not load."
+					: `This document loads the ${resources.length} files below from the web, through its style or its images, and they did not load.`,
+				"The PDF renderer is not told why. Usually the computer is offline, or the file was moved or deleted at that address.",
+				`Exporting anyway leaves ${single ? "it" : "them"} out. A style imported with Download now, or Web images in notes turned off, never needs the web.`,
+			],
+			items: resources,
+			choices: [
+				{ id: "cancel", label: "Cancel export", cta: true },
+				{ id: "export", label: single ? "Export without it" : "Export without them" },
+			],
+		});
+		return choice === "export";
+	}
+
+	/** True when `theme` is a custom style whose files load from the web. */
+	themeLoadsFromWeb(theme: BrewTheme): boolean {
+		return findCustomStyle(theme, this.settings.customStyles)?.online === true;
 	}
 
 	async removeCustomStyle(theme: BrewTheme): Promise<void> {

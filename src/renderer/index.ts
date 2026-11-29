@@ -37,6 +37,7 @@ export function renderBrewDocumentHtml(
 	const environment: BrewRenderEnvironment = {
 		imageEmbeds: options.imageEmbeds,
 		headingSource: options.headingSource,
+		webImages: options.webImages,
 	};
 	return engine.render(stripYamlFrontmatter(stripObsidianComments(source)), environment);
 }

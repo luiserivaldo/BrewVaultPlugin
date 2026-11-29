@@ -41,6 +41,34 @@ Monster statistics go here.
 }}
 ```
 
+## Style tags
+
+Besides classes, the tag list after `{{` (and inside `{…}` after an image)
+accepts Homebrewery's other style tags:
+
+| Tag | Effect | Example |
+| --- | --- | --- |
+| `name` | Adds a class | `{{note` |
+| `#name` | Sets the element's id | `{{#credits,note` |
+| `property:value` | Adds an inline style | `{{color:#0098c2 text}}` |
+| `data-*="value"`, `title="…"`, `lang="…"` | Sets that attribute | `{{title="Hint" hover me}}` |
+
+Styles that would load something, such as `background:url(...)`, and other
+attributes are refused. A tag list with anything refused is left as visible
+text so the problem is easy to spot.
+
+A span with tags but no content, such as `{{frontCover}}`, renders an empty
+marker. Homebrewery themes use these markers to style a whole page, for
+example the cover page.
+
+## Comments and simple HTML
+
+Both Obsidian comments (`%% … %%`) and HTML comments (`<!-- … -->`) are left
+out of the preview and PDF. Other raw HTML stays visible text, except `<br>`
+and these formatting tags written without attributes: `<b>`, `<caps>`,
+`<del>`, `<em>`, `<i>`, `<ins>`, `<kbd>`, `<mark>`, `<s>`, `<small>`,
+`<span>`, `<strong>`, `<sub>`, `<sup>`, `<u>`.
+
 ## Inline tags
 
 Use a class followed by its content inside a single pair of braces:
@@ -126,7 +154,8 @@ sets both dimensions. Unresolved or unsupported embeds are omitted instead of
 exposing vault paths.
 
 Homebrewery-style size attributes may follow a local or standard Markdown
-image, with or without a separating space. Supported properties are `width`,
-`height`, `min-width`, `min-height`, `max-width`, and `max-height`. When both an
-Obsidian numeric size and a Homebrewery width are present, the Homebrewery
-attribute takes visual precedence.
+image, with or without a separating space. They take the same style tags as
+blocks (see [Style tags](#style-tags)), for example
+`{width:200px,position:absolute,top:20px,right:0}`. When both an Obsidian
+numeric size and a Homebrewery width are present, the Homebrewery attribute
+takes visual precedence.

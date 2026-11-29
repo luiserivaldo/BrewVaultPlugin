@@ -1,10 +1,17 @@
 @import "./base.css";
 @import "./homebrewery/fonts.css";
+/* Homebrewery's own theme sources, compiled and scoped at build time
+   (scripts/build-homebrewery-css.mjs). BrewVault's hand-tuned files below
+   override them where BrewVault's page model differs. */
+@import "./homebrewery/upstream/blank.css";
+@import "./homebrewery/upstream/phb.css";
+@import "./homebrewery/upstream/dmg.css";
 @import "./homebrewery/blank.css";
 @import "./homebrewery/5e-phb.css";
 @import "./homebrewery/5e-dmg.css";
 @import "./srd-theme.css";
 @import "./tag-preview.css";
 @import "./mobile-pdf-handoff.css";
+@import "./style-import.css";
 @import "./snippet-picker.css";
 @import "./statblock-embed.css";

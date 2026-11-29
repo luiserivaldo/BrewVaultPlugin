@@ -1,10 +1,19 @@
-import { App, Notice, PluginSettingTab, Setting } from "obsidian";
+import { App, PluginSettingTab, Setting } from "obsidian";
 import type { DropdownComponent } from "obsidian";
 import type { SettingDefinitionItem } from "obsidian";
 import type BrewVaultPlugin from "../main";
 import { DEFAULT_SETTINGS, isMobilePdfMethod, type BrewTheme } from "./types";
 import { isEdition } from "../snippets/catalog";
 import { syncEditionBlockCommands } from "../commands/insertSnippet";
+import { ManageStylesModal } from "../ui/ManageStylesModal";
+
+const CUSTOM_STYLES_DESC =
+	"Add styles from a Homebrewery share link or a .css file, then browse, update or remove them under Manage styles. " +
+	"Imported styles appear in Choose theme.";
+
+const WEB_IMAGES_DESC =
+	"Show images a note links to on the web, such as ![](https://i.imgur.com/…), in the preview and in exports. " +
+	"Turn off to render without contacting any website; those images then show their description instead.";
 
 const EDITION_BLOCK_COMMANDS_DESC =
 	"Also add a command for each edition's version of a block, e.g. \"PHB 2014: Spell\", so it can have its own hotkey. " +
@@ -43,19 +52,19 @@ export class BrewVaultSettingTab extends PluginSettingTab {
 				},
 			},
 			{
-				name: "Submit custom stylesheet",
-				desc: `Choose a local .css file. Add /* @brewvault-theme: Display name */ to set its name; otherwise BrewVault assigns Custom_Style_N.`,
+				name: "Custom styles",
+				desc: CUSTOM_STYLES_DESC,
 				render: (setting) => {
-					this.addCustomCssControl(setting);
+					this.addCustomStylesControl(setting);
 				},
 			},
-			...this.plugin.settings.customStyles.map((style) => ({
-				name: style.name,
-				desc: "User-submitted custom style.",
-				render: (setting: Setting) => {
-					this.addCustomStyleManagementControl(setting, style.id);
+			{
+				name: "Web images in notes",
+				desc: WEB_IMAGES_DESC,
+				render: (setting) => {
+					this.addWebImagesControl(setting);
 				},
-			})),
+			},
 			{
 				name: "Default edition",
 				desc: "Edition used by the block picker and by insert commands that do not name one; edition-specific commands are unaffected.",
@@ -124,6 +133,10 @@ export class BrewVaultSettingTab extends PluginSettingTab {
 
 	/** Obsidian versions before 1.13 use this imperative fallback. */
 	display(): void {
+		this.renderImperatively();
+	}
+
+	private renderImperatively(): void {
 		const { containerEl } = this;
 		containerEl.empty();
 
@@ -131,20 +144,14 @@ export class BrewVaultSettingTab extends PluginSettingTab {
 			.setName("Choose theme")
 			.setDesc("Visual style applied to the rendered pages."));
 
-		this.addCustomCssControl(new Setting(containerEl)
-			.setName("Submit custom stylesheet")
-			.setDesc(
-				"Choose a local .css file. Add /* @brewvault-theme: Display name */ to set its name; otherwise BrewVault assigns Custom_Style_N."
-			));
+		this.addCustomStylesControl(new Setting(containerEl)
+			.setName("Custom styles")
+			.setDesc(CUSTOM_STYLES_DESC));
 
-		for (const style of this.plugin.settings.customStyles) {
-			this.addCustomStyleManagementControl(
-				new Setting(containerEl)
-					.setName(style.name)
-					.setDesc("User-submitted custom style."),
-				style.id
-			);
-		}
+		this.addWebImagesControl(new Setting(containerEl)
+			.setName("Web images in notes")
+			.setDesc(WEB_IMAGES_DESC));
+
 
 		this.addDefaultEditionControl(new Setting(containerEl)
 			.setName("Default edition")
@@ -204,61 +211,35 @@ export class BrewVaultSettingTab extends PluginSettingTab {
 		});
 	}
 
-	private addCustomCssControl(setting: Setting): void {
-		const input = setting.controlEl.createEl("input", {
-			attr: {
-				type: "file",
-				accept: ".css,text/css",
-				"aria-label": "Submit a custom stylesheet",
-			},
+	private addCustomStylesControl(setting: Setting): void {
+		const count = this.plugin.settings.customStyles.length;
+		setting.descEl.createDiv({
+			cls: "brewvault-custom-style-count",
+			text: count === 0 ? "No styles imported yet." : `${count} imported ${count === 1 ? "style" : "styles"}.`,
 		});
-		input.addEventListener("change", () => {
-			void this.submitCustomCssFile(input);
-		});
-	}
-
-	private async submitCustomCssFile(input: HTMLInputElement): Promise<void> {
-		const file = input.files?.[0];
-		if (!file) return;
-		try {
-			if (!file.name.toLocaleLowerCase().endsWith(".css")) {
-				throw new Error("Choose a file with the .css extension.");
-			}
-			const style = await this.plugin.submitCustomStyle(await file.text());
-			this.addCustomStyleToOpenDropdowns(style.id, style.name);
-			new Notice(`Added custom style "${style.name}".`);
-		} catch (error) {
-			const message = error instanceof Error ? error.message : "Unable to add custom CSS.";
-			new Notice(`BrewVault rejected the custom CSS: ${message}`);
-		} finally {
-			input.value = "";
-		}
-	}
-
-	private addCustomStyleManagementControl(setting: Setting, styleId: BrewTheme): void {
+		setting.addButton((button) =>
+			button.setButtonText("Manage styles…").onClick(() => {
+				new ManageStylesModal(this.app, this.plugin.manageStylesHost(), () => this.redisplay()).open();
+			})
+		);
 		setting.addButton((button) =>
 			button
-				.setButtonText("Remove")
-				.onClick(async () => {
-					await this.plugin.removeCustomStyle(styleId);
-					this.removeCustomStyleFromOpenDropdowns(styleId);
-					setting.settingEl.remove();
-					new Notice("Custom style removed.");
+				.setButtonText("Import style…")
+				.setCta()
+				.onClick(() => {
+					this.plugin.openImportStyle(() => this.redisplay());
 				})
 		);
 	}
 
-	private addCustomStyleToOpenDropdowns(styleId: string, name: string): void {
-		this.themeDropdowns = this.themeDropdowns.filter((drop) => drop.selectEl.isConnected);
-		for (const drop of this.themeDropdowns) drop.addOption(styleId, name);
-	}
-
-	private removeCustomStyleFromOpenDropdowns(styleId: string): void {
-		this.themeDropdowns = this.themeDropdowns.filter((drop) => drop.selectEl.isConnected);
-		for (const drop of this.themeDropdowns) {
-			drop.selectEl.querySelector(`option[value="${styleId}"]`)?.remove();
-			drop.setValue(this.plugin.settings.theme);
-		}
+	/** Re-renders the tab after styles were added or changed. */
+	private redisplay(): void {
+		if (!this.containerEl.isConnected) return;
+		this.themeDropdowns = [];
+		// Obsidian 1.13+ re-reads getSettingDefinitions() and re-renders.
+		const update = (this as { update?: () => void }).update;
+		if (typeof update === "function") update.call(this);
+		else this.renderImperatively();
 	}
 
 	private addDefaultEditionControl(setting: Setting): void {
@@ -290,6 +271,16 @@ export class BrewVaultSettingTab extends PluginSettingTab {
 			toggle.setValue(this.plugin.settings.monsterBlocksInNotes).onChange(async (value) => {
 				this.plugin.settings.monsterBlocksInNotes = value;
 				await this.plugin.saveSettings();
+			})
+		);
+	}
+
+	private addWebImagesControl(setting: Setting): void {
+		setting.addToggle((toggle) =>
+			toggle.setValue(this.plugin.settings.webImagesInNotes).onChange(async (value) => {
+				this.plugin.settings.webImagesInNotes = value;
+				await this.plugin.saveSettings();
+				this.plugin.refreshAllViews();
 			})
 		);
 	}

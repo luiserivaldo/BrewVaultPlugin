@@ -9,11 +9,15 @@ export interface PaginationOptions {
 	pageHeightPx: number;
 }
 
-export interface OverflowDimensions {
-	readonly scrollWidth: number;
-	readonly clientWidth: number;
+/** What decides whether a page's columns hold more than fits. */
+export interface ColumnLayout {
+	/** The column wrapper's scroll and client height. */
 	readonly scrollHeight: number;
 	readonly clientHeight: number;
+	/** The x position where the wrapper's last column ends. */
+	readonly columnsRight: number;
+	/** The x position where each fragment of in-flow content starts. */
+	readonly fragmentLefts: readonly number[];
 }
 
 export interface ImageReadinessTarget {
@@ -128,23 +132,67 @@ function getColumnWrapper(page: HTMLElement): HTMLElement {
 	return wrapper;
 }
 
-function pageOverflows(page: HTMLElement): boolean {
-	return dimensionsOverflow(page) || dimensionsOverflow(getColumnWrapper(page));
+/** True when `page`'s in-flow content does not fit its columns. */
+export function pageOverflows(page: HTMLElement): boolean {
+	const wrapper = page.querySelector<HTMLElement>(":scope > .columnWrapper");
+	if (!wrapper) return false;
+	return measureInFlow(page, () => columnLayoutOverflows(readColumnLayout(wrapper)));
+}
+
+function readColumnLayout(wrapper: HTMLElement): ColumnLayout {
+	const bounds = wrapper.getBoundingClientRect();
+	const scale = wrapper.offsetWidth > 0 ? bounds.width / wrapper.offsetWidth : 1;
+	const fragmentLefts: number[] = [];
+	for (const child of Array.from(wrapper.children)) {
+		for (const rect of Array.from(child.getClientRects())) fragmentLefts.push(rect.left);
+	}
+	return {
+		scrollHeight: wrapper.scrollHeight,
+		clientHeight: wrapper.clientHeight,
+		columnsRight: bounds.left + wrapper.clientWidth * scale,
+		fragmentLefts,
+	};
 }
 
 /**
- * Content that no longer fits flows into an extra column to the right, which
- * widens the scroll area by a whole column (about 300px). Decorations such as
- * Homebrewery's `frame` stat-block border bleed a few pixels past the column
- * edge on purpose (`margin-inline: -.16cm`, about 6px); that must not count,
- * or every framed block in the right-hand column would start a new page.
+ * Runs `measure` with absolutely and fixed-positioned elements inside `root`
+ * taken out of layout. Such elements do not take up room in the text flow,
+ * but their boxes still count toward scroll sizes: Homebrewery themes place
+ * cover art, decals and rotated credits this way, often deliberately past the
+ * page edge where the page clips them. Counting them would push the content
+ * that holds them onto a page of its own. Hiding them cannot move in-flow
+ * content, so the measurement is otherwise unchanged.
  */
-const HORIZONTAL_BLEED_TOLERANCE_PX = 24;
+export function measureInFlow<T>(root: HTMLElement, measure: () => T): T {
+	const hidden: HTMLElement[] = [];
+	for (const element of Array.from(root.querySelectorAll<HTMLElement>("*"))) {
+		if (hidden.some((ancestor) => ancestor.contains(element))) continue;
+		const position = getComputedStyle(element).position;
+		if (position === "absolute" || position === "fixed") hidden.push(element);
+	}
+	for (const element of hidden) element.classList.add(OUT_OF_FLOW_MEASURE_CLASS);
+	try {
+		return measure();
+	} finally {
+		for (const element of hidden) element.classList.remove(OUT_OF_FLOW_MEASURE_CLASS);
+	}
+}
 
-export function dimensionsOverflow(dimensions: OverflowDimensions): boolean {
+/** Defined in styles/base.css as `display: none !important`. */
+const OUT_OF_FLOW_MEASURE_CLASS = "brewvault-measure-out-of-flow";
+
+/**
+ * With CSS columns of fixed height, content that no longer fits flows into an
+ * extra column to the right of the page's columns; a `column-span: all`
+ * element that is too tall overflows downward instead. Only those two count.
+ * Content that deliberately bleeds sideways (a PHB monster frame's border, a
+ * Homebrewery theme's full-width cover heading with negative margins) starts
+ * inside a column, so it does not start a new page.
+ */
+export function columnLayoutOverflows(layout: ColumnLayout): boolean {
 	return (
-		dimensions.scrollWidth > dimensions.clientWidth + HORIZONTAL_BLEED_TOLERANCE_PX ||
-		dimensions.scrollHeight > dimensions.clientHeight + 1
+		layout.scrollHeight > layout.clientHeight + 1 ||
+		layout.fragmentLefts.some((left) => left >= layout.columnsRight - 1)
 	);
 }
 

@@ -58,6 +58,11 @@ export interface BrewVaultSettings {
 	 * Source mode never shows them.
 	 */
 	showBlockLabels: boolean;
+	/**
+	 * Show Markdown images that link to web addresses in the preview and in
+	 * exports. Off keeps rendering fully offline; such images show their alt text.
+	 */
+	webImagesInNotes: boolean;
 }
 
 export const LEGACY_DEFAULT_EXPORT_FOLDER = "BrewVault Exports";
@@ -75,6 +80,7 @@ export const DEFAULT_SETTINGS: BrewVaultSettings = {
 	editionBlockCommands: false,
 	monsterBlocksInNotes: true,
 	showBlockLabels: true,
+	webImagesInNotes: true,
 };
 
 export interface NormalizedSettings {
@@ -137,6 +143,10 @@ export function normalizeStoredSettings(
 	const showBlockLabels =
 		typeof rawShowBlockLabels === "boolean" ? rawShowBlockLabels : DEFAULT_SETTINGS.showBlockLabels;
 
+	const rawWebImagesInNotes = stored?.webImagesInNotes;
+	const webImagesInNotes =
+		typeof rawWebImagesInNotes === "boolean" ? rawWebImagesInNotes : DEFAULT_SETTINGS.webImagesInNotes;
+
 	const settings = {
 		...DEFAULT_SETTINGS,
 		...(stored ?? {}),
@@ -149,6 +159,7 @@ export function normalizeStoredSettings(
 		editionBlockCommands,
 		monsterBlocksInNotes,
 		showBlockLabels,
+		webImagesInNotes,
 	};
 
 	return {
@@ -162,6 +173,7 @@ export function normalizeStoredSettings(
 			(rawEditionBlockCommands !== undefined && rawEditionBlockCommands !== editionBlockCommands) ||
 			(rawMonsterBlocksInNotes !== undefined && rawMonsterBlocksInNotes !== monsterBlocksInNotes) ||
 			(rawShowBlockLabels !== undefined && rawShowBlockLabels !== showBlockLabels) ||
+			(rawWebImagesInNotes !== undefined && rawWebImagesInNotes !== webImagesInNotes) ||
 			rawNextCustomStyleNumber !== nextCustomStyleNumber ||
 			JSON.stringify(rawCustomStyles ?? []) !== JSON.stringify(customStyles),
 	};

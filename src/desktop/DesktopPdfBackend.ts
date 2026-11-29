@@ -1,8 +1,9 @@
 import { ElectronPdfExporter } from "../electron/ElectronPdfExporter";
-import type {
-	ExportBackend,
-	ExportRequest,
-	ExportResult,
+import {
+	ExportCancelledError,
+	type ExportBackend,
+	type ExportRequest,
+	type ExportResult,
 } from "../platform/types";
 
 export class DesktopPdfBackend implements ExportBackend {
@@ -14,7 +15,13 @@ export class DesktopPdfBackend implements ExportBackend {
 	async export(request: ExportRequest): Promise<ExportResult> {
 		return {
 			kind: "pdf",
-			bytes: await this.exporter.renderHtmlToPdf(request.html),
+			bytes: await this.exporter.renderHtmlToPdf(request.html, {
+				checkWebResources: request.loadsFromWeb === true,
+				confirmUnavailable: async (resources) => {
+					const proceed = (await request.confirmUnavailableResources?.(resources)) ?? true;
+					if (!proceed) throw new ExportCancelledError();
+				},
+			}),
 		};
 	}
 

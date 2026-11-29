@@ -92,9 +92,28 @@ export const ALL_THEME_CLASS_NAMES = [
 	CUSTOM_THEME_CLASS_NAME,
 ];
 
+/** Looks up the bundled theme a custom style is drawn over, if any. */
+export type CustomThemeBaseLookup = (theme: CustomThemeId) => SelectableThemeId | null;
+
+let customThemeBase: CustomThemeBaseLookup = () => null;
+
+/**
+ * Lets the plugin, which owns the stored custom styles, say which bundled
+ * theme each one builds on. Returns a function that restores the default.
+ */
+export function setCustomThemeBaseLookup(lookup: CustomThemeBaseLookup): () => void {
+	customThemeBase = lookup;
+	return () => {
+		if (customThemeBase === lookup) customThemeBase = () => null;
+	};
+}
+
 /** Resolves base-first inheritance classes, equivalent to themes.json. */
 export function getThemeClassNames(theme: ThemeSelectionId): string[] {
-	if (isCustomThemeId(theme)) return [CUSTOM_THEME_CLASS_NAME];
+	if (isCustomThemeId(theme)) {
+		const base = customThemeBase(theme);
+		return base ? [...getThemeClassNames(base), CUSTOM_THEME_CLASS_NAME] : [CUSTOM_THEME_CLASS_NAME];
+	}
 
 	const chain: ThemeId[] = [];
 	const seen = new Set<ThemeId>();

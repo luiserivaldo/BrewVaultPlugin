@@ -1,4 +1,5 @@
 import type { StateBlock } from "markdown-it";
+import { applyBrewTags, brewClassNames, parseBrewTags, type BrewTags } from "./brewTags";
 
 /**
  * Homebrewery block-container syntax:
@@ -7,14 +8,21 @@ import type { StateBlock } from "markdown-it";
  *   Body content, itself parsed as normal Markdown/nested blocks.
  *   }}
  *
- * The opening line is "{{" followed by one or more comma/space separated
- * class names and NOTHING else (an inline `{{class text}}` on a single line
- * is handled separately by inlineSpan.ts). The block is closed by a line
- * that is exactly "}}" (optionally indented to match the opener), and
- * nesting is supported by tracking brace depth across lines.
+ * The opening line is "{{" followed by style tags (classes, `#id`,
+ * `key:value` styles; see brewTags.ts) and NOTHING else (an inline
+ * `{{class text}}` on a single line is handled separately by inlineSpan.ts).
+ * The block is closed by a line that is exactly "}}" (optionally indented to
+ * match the opener), and nesting is supported by tracking brace depth across
+ * lines.
  */
-const OPEN_RE = /^\{\{([a-zA-Z][a-zA-Z0-9_,\-\s]*)\s*$/;
+const OPEN_RE = /^\{\{([^{}]*)$/;
 const CLOSE_RE = /^\}\}\s*$/;
+
+/** The tags of a block-opening line, or null when the line is not one. */
+function openerTags(line: string): BrewTags | null {
+	const match = OPEN_RE.exec(line);
+	return match ? parseBrewTags(match[1].trim(), /[,\s]/) : null;
+}
 
 export function blockContainerRule(
 	state: StateBlock,
@@ -26,8 +34,8 @@ export function blockContainerRule(
 	const endPos = state.eMarks[startLine];
 	const firstLine = state.src.slice(startPos, endPos);
 
-	const openMatch = OPEN_RE.exec(firstLine.trim());
-	if (!openMatch) return false;
+	const tags = openerTags(firstLine.trim());
+	if (!tags) return false;
 
 	// Find the matching close, tracking nested {{ / }} opener lines so a
 	// nested block's own "}}" doesn't prematurely close the outer one.
@@ -40,7 +48,7 @@ export function blockContainerRule(
 		const lineEnd = state.eMarks[nextLine];
 		const line = state.src.slice(lineStart, lineEnd).trim();
 
-		if (OPEN_RE.test(line)) {
+		if (openerTags(line)) {
 			depth++;
 		} else if (CLOSE_RE.test(line)) {
 			depth--;
@@ -55,16 +63,8 @@ export function blockContainerRule(
 	if (closeLine === -1) return false; // unterminated block, bail out safely
 	if (silent) return true;
 
-	const semanticClasses = openMatch[1]
-		.split(/[,\s]+/)
-		.map((c) => c.trim())
-		.filter(Boolean);
-	const classNames = semanticClasses
-		.flatMap((className) => [className, `brew-${className}`])
-		.join(" ");
-
 	const openToken = state.push("brew_block_open", "div", 1);
-	openToken.attrSet("class", `brewBlock ${classNames}`.trim());
+	applyBrewTags(openToken, tags, `brewBlock ${brewClassNames(tags.classes)}`.trim());
 	openToken.map = [startLine, closeLine];
 	openToken.block = true;
 
