@@ -27,11 +27,20 @@
 	--brewvault-ability-name: inherit;
 }
 
+/* The block is the size container for the table's text below. Inline-size
+   containment leaves the block's height to its content. */
+.brewvault-pages .brewPage .monster:has(table > thead > tr > th:nth-child(12)) {
+	container-type: inline-size;
+}
 .brewvault-pages .brewPage .monster table:has(> thead > tr > th:nth-child(12)) {
 	width: 100%;
 	margin: 0.1cm 0;
 	color: inherit;
-	font-size: inherit;
+	/* Twelve unbreakable cells need about 22em plus their spacing. A printed
+	   column has room for that at full size; a stat block in a note on a phone
+	   does not, so there the table's text shrinks with the block instead of
+	   running past its edge. 3.8cqi reaches 1em at about a column's width. */
+	font-size: min(1em, 3.8cqi);
 	background: transparent;
 	border: 0;
 	border-image: none;

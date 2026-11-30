@@ -74,4 +74,3 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 	await buildHomebreweryCss();
 	process.stdout.write(`Wrote ${THEMES.map((theme) => `${theme.id}.css`).join(", ")} to ${relative(ROOT, OUTPUT)}\n`);
 }
-
