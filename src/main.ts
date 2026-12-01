@@ -37,6 +37,7 @@ import { askChoice, ImportStyleModal } from "./ui/StyleImportModals";
 import { runStyleImport, type StyleImportHost } from "./ui/styleImportFlow";
 import type { ManageStylesHost } from "./ui/ManageStylesModal";
 import { setCustomThemeBaseLookup } from "./themes/registry";
+import { repairStaleStylesheet } from "./obsidian/stylesheetRepair";
 import { registerInsertSnippetCommands, syncEditionBlockCommands } from "./commands/insertSnippet";
 import { openBookContents, registerBookCommands } from "./commands/bookCommands";
 import { registerTocCommands } from "./commands/tocCommands";
@@ -118,6 +119,9 @@ export default class BrewVaultPlugin extends Plugin {
 			)
 		);
 		this.installCustomStyleSheet();
+		this.app.workspace.onLayoutReady(() => {
+			void repairStaleStylesheet(this, BUNDLED_THEME_CSS);
+		});
 		const platform = detectPlatform(Platform);
 		this.exportBackendProvider = createBackendProvider(platform, {
 			getMobilePdfMethod: () => this.settings.mobilePdfMethod,

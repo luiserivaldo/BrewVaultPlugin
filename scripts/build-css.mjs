@@ -30,7 +30,18 @@ export async function buildCss(prod = false) {
 	});
 
 	const cssContent = shareRepeatedImages(readFileSync("styles.css", "utf8"));
-	writeFileSync("styles.css", CSS_COMPATIBILITY_CONTROL + cssContent);
+	writeFileSync("styles.css", CSS_COMPATIBILITY_CONTROL + versionStamp() + cssContent);
+}
+
+/**
+ * Stamps the stylesheet with the plugin version. BrewVault compares it with
+ * the running version at startup and repairs a styles.css that an update or
+ * vault sync left behind (src/obsidian/stylesheetRepair.ts). It comes first,
+ * before the large shared-image block, so it can be found cheaply.
+ */
+export function versionStamp() {
+	const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+	return `body{--brewvault-styles-version:"${version}"}\n`;
 }
 
 /**

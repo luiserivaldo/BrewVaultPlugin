@@ -23,6 +23,14 @@
 	height: auto;
 	padding: 0.16cm 0.32cm;
 	overflow: visible;
+	/* Homebrewery's page rule (compiled in from its Blank theme) contains each
+	   fixed-size page strictly and skips drawing it off screen. A card's
+	   height comes from its stat block, so neither may apply here: with size
+	   containment the card collapses to its padding and the block spills,
+	   unseen, over the text below. */
+	contain: none;
+	content-visibility: visible;
+	contain-intrinsic-size: none;
 	background: none;
 	box-shadow: none;
 	column-count: 1;
