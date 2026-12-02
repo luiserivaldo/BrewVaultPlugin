@@ -22,7 +22,7 @@ import { paginateBrewPages } from "./renderer/paginateDom";
 import { buildStandaloneHtml } from "./export/buildStandaloneHtml";
 import { allocateExportPath, toExportBasename } from "./export/allocateExportPath";
 import { BUNDLED_THEME_CSS as UNCHECKED_THEME_CSS } from "virtual:brewvault-theme-css";
-import { refreshBlockLabels } from "./editor/blockLabels";
+import { refreshBlockDisplay } from "./editor/blockLabels";
 import { homebreweryTagPreviewExtension } from "./editor/homebreweryTagPreview";
 import { homebreweryBlockFoldService } from "./editor/homebreweryBlockFolding";
 import { detectPlatform } from "./platform/detectPlatform";
@@ -110,6 +110,9 @@ export default class BrewVaultPlugin extends Plugin {
 	private exportBackendProvider: ExportBackendProvider | null = null;
 	private customStyleSheet: CSSStyleSheet | null = null;
 	private customStyleSheetTheme: BrewTheme = DEFAULT_SETTINGS.theme;
+	/** The theme in-note blocks were last drawn with, and a counter bumped when it changes. */
+	private inNoteBlocksTheme: BrewTheme = DEFAULT_SETTINGS.theme;
+	private inNoteBlocksGeneration = 0;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -159,7 +162,10 @@ export default class BrewVaultPlugin extends Plugin {
 			this.registerEditorExtension(
 				monsterBlockPreviewExtension(
 					(host, sourcePath, markdown) => mountBrewMarkdown(this, host, sourcePath, markdown),
-					() => this.settings.showBlockLabels
+					() => ({
+						showLabels: this.settings.showBlockLabels,
+						generation: this.inNoteBlocksGeneration,
+					})
 				)
 			);
 			registerMonsterBlockReading(this);
@@ -512,6 +518,7 @@ export default class BrewVaultPlugin extends Plugin {
 		const stored = (await this.loadData()) as Record<string, unknown> | null;
 		const normalized = normalizeStoredSettings(stored);
 		this.settings = normalized.settings;
+		this.inNoteBlocksTheme = this.settings.theme;
 
 		// Persist normalized defaults on first install (and repair invalid legacy
 		// data) so preview rendering never receives an undefined/unknown theme.
@@ -567,6 +574,10 @@ export default class BrewVaultPlugin extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		this.syncCustomStyleSheet(this.settings.theme);
+		if (this.settings.theme !== this.inNoteBlocksTheme) {
+			this.inNoteBlocksTheme = this.settings.theme;
+			this.redrawInNoteBlocks();
+		}
 	}
 
 	/** Opens the "Import style" window; `onImported` runs after a style is stored. */
@@ -720,11 +731,32 @@ export default class BrewVaultPlugin extends Plugin {
 
 	/** Tells every open editor to re-read the "Show block labels" setting. */
 	refreshBlockLabels(): void {
-		this.app.workspace.iterateAllLeaves((leaf) => {
-			if (!(leaf.view instanceof MarkdownView)) return;
-			const cm = (leaf.view.editor as unknown as { cm?: EditorView }).cm;
-			if (cm) refreshBlockLabels(cm);
+		this.forEachMarkdownView((view) => this.refreshEditorBlocks(view));
+	}
+
+	/**
+	 * Redraws the stat blocks and other Homebrewery blocks shown in open notes,
+	 * after a change to how they look (the theme). Live Preview cards are
+	 * replaced, and Reading view is rendered again, since Obsidian otherwise
+	 * keeps the sections it already drew.
+	 */
+	redrawInNoteBlocks(): void {
+		this.inNoteBlocksGeneration += 1;
+		this.forEachMarkdownView((view) => {
+			this.refreshEditorBlocks(view);
+			if (view.getMode() === "preview") view.previewMode.rerender(true);
 		});
+	}
+
+	private forEachMarkdownView(callback: (view: MarkdownView) => void): void {
+		this.app.workspace.iterateAllLeaves((leaf) => {
+			if (leaf.view instanceof MarkdownView) callback(leaf.view);
+		});
+	}
+
+	private refreshEditorBlocks(view: MarkdownView): void {
+		const cm = (view.editor as unknown as { cm?: EditorView }).cm;
+		if (cm) refreshBlockDisplay(cm);
 	}
 
 	/** Re-render every open BrewVault preview leaf (e.g. after a settings change). */

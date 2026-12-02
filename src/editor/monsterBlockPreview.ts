@@ -1,7 +1,7 @@
 import { StateEffect, StateField, type EditorState, type Extension, type Text } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { editorInfoField, editorLivePreviewField, setIcon } from "obsidian";
-import { isBlockLabelsChange } from "./blockLabels";
+import { isBlockDisplayChange } from "./blockLabels";
 import { formatHomebreweryTagLabel } from "./homebreweryTagSyntax";
 import { findMonsterBlocks, type MonsterBlock } from "./monsterBlocks";
 
@@ -12,12 +12,21 @@ export type MountMonsterBlock = (
 	markdown: string
 ) => void;
 
+/** Settings the cards are drawn with; re-read on a `blockDisplayChanged` effect. */
+export interface CardDisplay {
+	readonly showLabels: boolean;
+	/** Changes when the cards' look does (the theme), so drawn cards are replaced. */
+	readonly generation: number;
+}
+
 class MonsterBlockWidget extends WidgetType {
 	constructor(
 		private readonly markdown: string,
 		private readonly label: string,
 		private readonly showLabel: boolean,
 		private readonly sourcePath: string | null,
+		/** Bumped when the cards' look changes (the theme); stale cards are redrawn. */
+		private readonly generation: number,
 		private readonly mount: MountMonsterBlock
 	) {
 		super();
@@ -28,7 +37,8 @@ class MonsterBlockWidget extends WidgetType {
 			other.markdown === this.markdown &&
 			other.label === this.label &&
 			other.showLabel === this.showLabel &&
-			other.sourcePath === this.sourcePath
+			other.sourcePath === this.sourcePath &&
+			other.generation === this.generation
 		);
 	}
 
@@ -104,7 +114,7 @@ const pointerDownChanged = StateEffect.define<boolean>();
 function buildDecorations(
 	state: EditorState,
 	mount: MountMonsterBlock,
-	showLabels: boolean,
+	display: CardDisplay,
 	pointerDown: boolean
 ): BlockDecorations {
 	// Source mode shows the text as written; only Live Preview draws blocks.
@@ -122,8 +132,9 @@ function buildDecorations(
 			widget: new MonsterBlockWidget(
 				block.markdown,
 				formatHomebreweryTagLabel(block.classes.join(",")),
-				showLabels,
+				display.showLabels,
 				sourcePath,
+				display.generation,
 				mount
 			),
 			block: true,
@@ -149,10 +160,10 @@ function buildDecorations(
  */
 export function monsterBlockPreviewExtension(
 	mount: MountMonsterBlock,
-	showLabels: () => boolean
+	display: () => CardDisplay
 ): Extension {
 	const field = StateField.define<BlockDecorations>({
-		create: (state) => buildDecorations(state, mount, showLabels(), false),
+		create: (state) => buildDecorations(state, mount, display(), false),
 		update(value, transaction) {
 			let pointerDown = value.pointerDown;
 			for (const effect of transaction.effects) {
@@ -166,10 +177,10 @@ export function monsterBlockPreviewExtension(
 				transaction.docChanged ||
 				modeChanged ||
 				released ||
-				isBlockLabelsChange([transaction]) ||
+				isBlockDisplayChange([transaction]) ||
 				(transaction.selection && !pointerDown)
 			) {
-				return buildDecorations(transaction.state, mount, showLabels(), pointerDown);
+				return buildDecorations(transaction.state, mount, display(), pointerDown);
 			}
 			return pointerDown === value.pointerDown ? value : { ...value, pointerDown };
 		},
