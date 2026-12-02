@@ -2,8 +2,8 @@
 
 /* In-note Homebrewery blocks. The block reuses the theme's `.monster`
    styling, which is written for a printed page column; this file only gives
-   the page element a column-sized, transparent frame so the stat block sits in
-   the note like a card. Everything is scoped under .brewvault-statblock-embed. */
+   the page element a column-sized frame (transparent in light mode, the
+   theme's paper in dark mode) so the stat block sits in the note like a card. Everything is scoped under .brewvault-statblock-embed. */
 
 .brewvault-statblock-embed {
 	position: relative;
@@ -31,7 +31,6 @@
 	contain: none;
 	content-visibility: visible;
 	contain-intrinsic-size: none;
-	background: none;
 	box-shadow: none;
 	column-count: 1;
 	column-width: auto;
@@ -87,8 +86,25 @@
 	width: calc(17.8cm + 0.64cm);
 }
 
+/* Paper. Themes print dark ink. A block with a box of its own (a framed stat
+   block, a PHB note; `is-unboxed` is set from its computed style, since this
+   depends on the theme) is drawn as a clean cutout on a transparent card. In
+   dark mode a block that is ink straight on the page, such as a bare
+   `{{monster}}` in Blank, keeps the theme's page background (parchment,
+   white, a custom style's paper) so it stays legible and looks as it prints,
+   without recolouring the theme. */
+body:not(.theme-dark) .brewvault-statblock-embed .brewPage,
+.brewvault-statblock-embed:not(.is-unboxed) .brewPage,
+.brewvault-statblock-embed.is-quote .brewPage {
+	background: none;
+}
+
+.theme-dark .brewvault-statblock-embed.is-unboxed:not(.is-quote) .brewPage {
+	border-radius: var(--radius-s, 4px);
+}
+
 /* A bare quote is dark text meant for paper; in dark mode it takes Obsidian's
-   text colour so it stays legible on the editor background. */
+   text colour so it reads as a clean cutout on the editor background. */
 .theme-dark .brewvault-statblock-embed.is-quote .brewPage,
 .theme-dark .brewvault-statblock-embed.is-quote .brewPage * {
 	color: var(--text-normal);

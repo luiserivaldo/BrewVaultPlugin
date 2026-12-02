@@ -2,10 +2,13 @@ import { TFile } from "obsidian";
 import type BrewVaultPlugin from "../main";
 import { renderBrewDocumentHtml } from "../renderer";
 import { appendRenderedHtml } from "../renderer/renderedHtml";
+import { paintsOwnBackground } from "../themes/cssBackground";
 import { getThemeClassNames, isCustomThemeId } from "../themes/registry";
 import { resolveVaultImageEmbeds } from "./resolveVaultImageEmbeds";
 
 export const EMBED_CLASS = "brewvault-statblock-embed";
+/** Set on an embed whose block is ink straight on the page, with no box of its own. */
+export const UNBOXED_CLASS = "is-unboxed";
 
 export interface EmbedShell {
 	readonly root: HTMLElement;
@@ -54,9 +57,10 @@ export function mountBrewMarkdown(
 		// A quote has no box of its own, so it is recoloured in dark mode to stay legible.
 		...(/\bquote\b/.test(opener) ? ["is-quote"] : []),
 	];
-	const { page } = createEmbedShell(plugin, host, file, classes);
+	const { root, page } = createEmbedShell(plugin, host, file, classes);
 
 	appendRenderedHtml(page, renderBrewDocumentHtml(markdown));
+	markUnboxedOnceShown(root, page);
 
 	if (file && /!\[/.test(markdown)) {
 		void resolveVaultImageEmbeds(markdown, file, plugin.app.vault, plugin.app.metadataCache).then(
@@ -67,4 +71,21 @@ export function mountBrewMarkdown(
 			}
 		);
 	}
+}
+
+/**
+ * Whether the block draws a box of its own depends on the theme (PHB frames a
+ * note; Blank does not), so it is read from the computed style once the embed
+ * is in the document. Dark mode puts an unboxed block on the theme's paper
+ * (`statblock-embed.css`); a boxed one stays a clean cutout.
+ */
+function markUnboxedOnceShown(root: HTMLElement, page: HTMLElement): void {
+	const mark = (): void => {
+		const block = page.firstElementChild;
+		if (!(block instanceof HTMLElement)) return;
+		const style = getComputedStyle(block);
+		root.toggleClass(UNBOXED_CLASS, !paintsOwnBackground(style.backgroundColor, style.backgroundImage));
+	};
+	if (root.isConnected) mark();
+	else root.onNodeInserted(mark, true);
 }

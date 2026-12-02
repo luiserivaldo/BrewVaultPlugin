@@ -3,7 +3,7 @@ import type { Extension } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, ViewUpdate, WidgetType } from "@codemirror/view";
 import type { DecorationSet } from "@codemirror/view";
 import { editorLivePreviewField, setIcon } from "obsidian";
-import { isBlockLabelsChange } from "./blockLabels";
+import { isBlockDisplayChange } from "./blockLabels";
 import { isBlockFolded, toggleBlockFold } from "./homebreweryBlockFolding";
 import {
 	blockFoldRange,
@@ -137,7 +137,7 @@ export function homebreweryTagPreviewExtension(showLabels: () => boolean): Exten
 				update.focusChanged ||
 				update.startState.field(editorLivePreviewField, false) !==
 					update.state.field(editorLivePreviewField, false) ||
-				isBlockLabelsChange(update.transactions)
+				isBlockDisplayChange(update.transactions)
 			) {
 				this.decorations = buildDecorations(update.view, this.ranges, showLabels());
 			}
