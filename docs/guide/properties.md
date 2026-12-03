@@ -63,6 +63,7 @@ Case doesn't matter.
 | Dungeon Master's Guide | `dmg`, `5e DMG`, `Dungeon Master's Guide` |
 | SRD / Unearthed Arcana | `srd`, `ua`, `Unearthed Arcana` |
 | Blank | `blank` |
+| Blank (Dark Mode) | `blank-dark`, `Blank (Dark Mode)`, `blank dark` |
 | One of your custom styles | its name as shown in **Settings → BrewVault → Choose theme**, or its `custom:N` id |
 
 ### Which theme wins
@@ -137,7 +138,7 @@ bv_page_start: 23
 ```
 
 - Any whole number from 1 to 9999. The default is 1.
-- PHB, DMG, and Blank put page numbers on the right of the first page and
+- PHB, DMG, and both Blank themes put page numbers on the right of the first page and
   alternate from there. Start chapters on odd numbers so every number lands
   on the side a printed book would use.
 

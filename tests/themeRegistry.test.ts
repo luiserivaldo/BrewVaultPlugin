@@ -12,6 +12,12 @@ void test("theme registry preserves upstream inheritance", () => {
 	assert.equal(THEME_REGISTRY.dmg.baseTheme, "phb");
 	assert.equal(THEME_REGISTRY.journal.baseTheme, "blank");
 	assert.equal(THEME_REGISTRY.srd.baseTheme, "blank");
+	assert.equal(THEME_REGISTRY["blank-dark"].baseTheme, "blank");
+	assert.equal(THEME_REGISTRY["blank-dark"].selectable, true);
+	assert.deepEqual(getThemeClassNames("blank-dark"), [
+		"brewvault-theme-blank",
+		"brewvault-theme-blank-dark",
+	]);
 	assert.deepEqual(getThemeClassNames("phb"), [
 		"brewvault-theme-blank",
 		"brewvault-theme-phb",

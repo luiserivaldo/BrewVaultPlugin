@@ -1,5 +1,5 @@
-export type ThemeId = "blank" | "phb" | "dmg" | "journal" | "srd";
-export type SelectableThemeId = "blank" | "phb" | "dmg" | "srd";
+export type ThemeId = "blank" | "blank-dark" | "phb" | "dmg" | "journal" | "srd";
+export type SelectableThemeId = "blank" | "blank-dark" | "phb" | "dmg" | "srd";
 export type CustomThemeId = `custom:${number}`;
 export type ThemeSelectionId = SelectableThemeId | CustomThemeId;
 
@@ -30,6 +30,16 @@ export const THEME_REGISTRY: Readonly<Record<ThemeId, ThemeDefinition>> = {
 		assets: [],
 		fonts: ["pagella"],
 		compatibility: { components: ["page", "columnWrapper", "columnSplit"] },
+		selectable: true,
+	},
+	"blank-dark": {
+		id: "blank-dark",
+		name: "Blank (Dark Mode)",
+		upstreamId: "Blank",
+		baseTheme: "blank",
+		stylesheetEntry: "styles/homebrewery/blank-dark.css",
+		assets: [],
+		fonts: [],
 		selectable: true,
 	},
 	phb: {
@@ -130,7 +140,13 @@ export function getThemeClassNames(theme: ThemeSelectionId): string[] {
 }
 
 export function isSelectableThemeId(value: unknown): value is SelectableThemeId {
-	return value === "phb" || value === "dmg" || value === "srd" || value === "blank";
+	return (
+		value === "phb" ||
+		value === "dmg" ||
+		value === "srd" ||
+		value === "blank" ||
+		value === "blank-dark"
+	);
 }
 
 export function isCustomThemeId(value: unknown): value is CustomThemeId {

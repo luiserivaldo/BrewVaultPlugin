@@ -7,8 +7,9 @@ PDF using preconfigured themes, or export as HTML and apply custom CSS styles.
 ## Features
 
 - Live rendered preview that follows the active Markdown note as its source.
-- Preconfigured Player's Handbook, Dungeon Master's Guide, and SRD / Unearthed
-  Arcana themes.
+- Preconfigured Player's Handbook, Dungeon Master's Guide, SRD / Unearthed
+  Arcana, Blank, and Blank (Dark Mode) themes. Blank (Dark Mode) prints light
+  text on a dark page that matches Obsidian's dark theme.
 - Per-note export options from frontmatter properties: theme, running footer,
   page numbers, Letter or A4 paper, file name, and export subfolder.
 - Compiling notes: list notes or whole folders in a `{{bookContent}}` block to

@@ -24,6 +24,9 @@ void test("built-in themes match by id or display name, ignoring case", () => {
 		kind: "theme",
 		theme: "srd",
 	});
+	for (const value of ["blank-dark", "Blank (Dark Mode)", "blank dark"]) {
+		assert.deepEqual(resolveNoteTheme(value, customStyles), { kind: "theme", theme: "blank-dark" }, value);
+	}
 });
 
 void test("custom styles match by id or by name", () => {

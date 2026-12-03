@@ -27,6 +27,11 @@ const BUILT_IN_THEME_ALIASES: Readonly<Record<string, SelectableThemeId>> = {
 	"unearthed arcana": "srd",
 	"srd / unearthed arcana": "srd",
 	blank: "blank",
+	"blank-dark": "blank-dark",
+	"blank (dark mode)": "blank-dark",
+	"blank dark mode": "blank-dark",
+	"blank dark": "blank-dark",
+	"dark blank": "blank-dark",
 };
 
 /**
