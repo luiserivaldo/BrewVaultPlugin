@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { existsSync, readFileSync } from "node:fs";
+import { relative, dirname } from "node:path";
 import {
 	CUSTOM_THEME_CLASS_NAME,
 	getThemeClassNames,
@@ -50,4 +52,14 @@ void test("block containers expose Homebrewery semantic classes", () => {
 void test("inline spans retain semantic and compatibility classes", () => {
 	const [page] = renderBrewMarkdown("Deals {{damage 2d6 fire}} damage.");
 	assert.match(page.html, /<span class="damage brew-damage">2d6 fire<\/span>/);
+});
+
+void test("every theme names a stylesheet that exists, and selectable ones are bundled", () => {
+	const bundle = readFileSync("styles/index.css", "utf8");
+	for (const theme of Object.values(THEME_REGISTRY)) {
+		assert.ok(existsSync(theme.stylesheetEntry), `${theme.id}: ${theme.stylesheetEntry} is missing`);
+		if (!theme.selectable) continue;
+		const imported = `./${relative(dirname("styles/index.css"), theme.stylesheetEntry)}`;
+		assert.ok(bundle.includes(`@import "${imported}";`), `${theme.id}: ${imported} is not imported by styles/index.css`);
+	}
 });

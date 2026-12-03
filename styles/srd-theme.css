@@ -29,4 +29,14 @@
 .brewvault-theme-srd .brewPage table tbody tr:nth-child(odd) { background: #eee; }
 .brewvault-theme-srd .brew-note { background: #eee; border-left: 4px solid #7b2118; }
 .brewvault-theme-srd .brew-descriptive { font-style: italic; border-left: 3px solid #a99055; }
+
+/* Boxes: the text clears the left bar and the box edges, and the box stands
+   apart from the paragraphs around it. SRD does not build on PHB, so none of
+   PHB's box spacing applies here. */
+.brewvault-theme-srd .brewPage :is(.brew-note, .brew-descriptive) {
+	margin-block: 0.25cm;
+	padding: 0.13cm 0.2cm 0.13cm 0.25cm;
+}
+.brewvault-theme-srd .brewPage :is(.brew-note, .brew-descriptive) > :first-child { margin-top: 0; }
+.brewvault-theme-srd .brewPage :is(.brew-note, .brew-descriptive) > :last-child { margin-bottom: 0; }
 .brewvault-theme-srd .brewPageNumber { color: #666; }
