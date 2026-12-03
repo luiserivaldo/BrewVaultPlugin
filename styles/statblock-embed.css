@@ -148,7 +148,17 @@ body:not(.theme-dark) .brewvault-statblock-embed .brewPage,
 	opacity: 1;
 }
 
-/* Reading view: the other sections of a block drawn in its first section. */
+/* Reading view: the other sections of a block drawn in its first section.
+   They stay in the layout at zero height rather than `display: none`: Reading
+   view measures a section as the distance to the next section's offsetTop, and
+   a display:none element reports 0, which gave the block's section a negative
+   height and the hidden one the block's height, so scrolling past a block
+   jumped over the sections around it. */
 .brewvault-monster-hidden {
-	display: none;
+	display: block;
+	height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
 }
