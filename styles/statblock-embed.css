@@ -86,21 +86,30 @@
 	width: calc(17.8cm + 0.64cm);
 }
 
-/* Paper. Themes print dark ink. A block with a box of its own (a framed stat
-   block, a PHB note; `is-unboxed` is set from its computed style, since this
-   depends on the theme) is drawn as a clean cutout on a transparent card. In
-   dark mode a block that is ink straight on the page, such as a bare
-   `{{monster}}` in Blank, keeps the theme's page background (parchment,
-   white, a custom style's paper) so it stays legible and looks as it prints,
-   without recolouring the theme. */
-body:not(.theme-dark) .brewvault-statblock-embed .brewPage,
-.brewvault-statblock-embed:not(.is-unboxed) .brewPage,
-.brewvault-statblock-embed.is-quote .brewPage {
+/* Paper. Most themes print dark ink. A block with a box of its own (a framed
+   stat block, a PHB note; `is-unboxed` is set from its computed style, since
+   this depends on the theme) is drawn as a clean cutout on a transparent card.
+   In dark mode a block that is ink straight on the page, such as a bare
+   `{{monster}}` in Blank or PHB, keeps the theme's page background (white,
+   parchment, a custom style's paper) so it stays legible and looks as it
+   prints, without recolouring the theme. Quotes are recoloured instead.
+
+   Blank (Dark Mode) prints light ink on a dark page, so it is the other way
+   round: in light mode it keeps its dark page as a card, and in dark mode the
+   page is dropped and its text takes Obsidian's, so the block reads like the
+   note around it. */
+body:not(.theme-dark) .brewvault-statblock-embed:not(.brewvault-theme-blank-dark) .brewPage,
+.theme-dark .brewvault-statblock-embed:is(:not(.is-unboxed), .is-quote, .brewvault-theme-blank-dark) .brewPage {
 	background: none;
 }
 
-.theme-dark .brewvault-statblock-embed.is-unboxed:not(.is-quote) .brewPage {
+.theme-dark .brewvault-statblock-embed.is-unboxed:not(.is-quote, .brewvault-theme-blank-dark) .brewPage,
+body:not(.theme-dark) .brewvault-statblock-embed.brewvault-theme-blank-dark .brewPage {
 	border-radius: var(--radius-s, 4px);
+}
+
+.theme-dark .brewvault-statblock-embed.brewvault-theme-blank-dark .brewPage {
+	--BV_BlankDark_Ink: var(--text-normal);
 }
 
 /* A bare quote is dark text meant for paper; in dark mode it takes Obsidian's

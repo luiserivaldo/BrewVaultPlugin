@@ -197,7 +197,8 @@ export class BrewVaultSettingTab extends PluginSettingTab {
 				.addOption("phb", "Player's Handbook")
 				.addOption("dmg", "Dungeon Master's Guide")
 				.addOption("srd", "SRD / Unearthed Arcana")
-				.addOption("blank", "Blank (plain paginated page)");
+				.addOption("blank", "Blank")
+				.addOption("blank-dark", "Blank (Dark Mode)");
 			for (const style of this.plugin.settings.customStyles) {
 				drop.addOption(style.id, style.name);
 			}

@@ -1,0 +1,22 @@
+/* Blank (Dark Mode): BrewVault's own variant of Homebrewery's Blank theme with
+   its colours reversed, light text on a dark page, matching Obsidian's default
+   dark theme. It inherits every Blank rule (layout, fonts, columns) and only
+   changes colour, so the preview, PDF and HTML exports and in-note blocks all
+   draw the same dark page. */
+.brewvault-theme-blank-dark .page {
+	--BV_BlankDark_Paper: #1e1e1e;
+	--BV_BlankDark_Ink: #dadada;
+	--HB_Color_Background: var(--BV_BlankDark_Paper);
+	--HB_Color_WatercolorStain: var(--BV_BlankDark_Ink);
+	color: var(--BV_BlankDark_Ink);
+	background-color: var(--BV_BlankDark_Paper);
+}
+
+/* Blank draws these two in black outright rather than in the text colour. */
+.brewvault-theme-blank-dark .page .toc ul span:first-child::after {
+	border-bottom-color: var(--BV_BlankDark_Ink);
+}
+
+.brewvault-theme-blank-dark .page .homebreweryCredits .homebreweryIcon:not(.red, .gold) {
+	background-color: var(--BV_BlankDark_Ink);
+}

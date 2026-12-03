@@ -69,7 +69,7 @@ Homebrewery CSS works as it is. BrewVault adjusts it so it only styles
 BrewVault pages: rules for `.page`, `:root`, `html` and `body` apply to the
 rendered pages. A stylesheet from a file is drawn over the 5e PHB theme, as
 on Homebrewery; to build on another bundled theme, add
-`/* @brewvault-base: dmg */` (or `phb`, `srd`, `blank`, or `none`).
+`/* @brewvault-base: dmg */` (or `phb`, `srd`, `blank`, `blank-dark`, or `none`).
 
 The **Download** button on a Homebrewery share page saves the brew's
 **text**, as a `.txt` file, not its style. Paste that text into a note with
